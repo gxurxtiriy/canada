@@ -18,6 +18,53 @@ const BASE_URL = process.env.BASE_URL || "https://web-production-e05f5ed4.up.rai
 app.use(compression());
 app.use(express.static("public"));
 
+// ─── AD HELPER ─────────────────────────────────────────────────────────────
+function getAds() {
+  return {
+    top: `
+<div style="text-align:center;width:100%;padding:8px 0;background:#fff;border-bottom:1px solid #eee;">
+  <script>
+    atOptions = { 'key' : '22e5a5179e03064566c7948f99c56b8f', 'format' : 'iframe', 'height' : 90, 'width' : 728, 'params' : {} };
+  </script>
+  <script data-cfasync="false" src="https://bicea.org/22/22e5a5179e03064566c7948f99c56b8f"></script>
+</div>
+<div style="text-align:center;width:100%;padding:8px 0;background:#fff;border-bottom:1px solid #eee;">
+  <script>
+    atOptions = { 'key' : '76f63348c50adc29adb365e7ebe6d224', 'format' : 'iframe', 'height' : 60, 'width' : 468, 'params' : {} };
+  </script>
+  <script data-cfasync="false" src="https://bicea.org/22/76f63348c50adc29adb365e7ebe6d224"></script>
+</div>`,
+    middle: `
+<div style="text-align:center;width:100%;padding:10px 0;background:#fff;border-top:1px solid #eee;border-bottom:1px solid #eee;margin:20px 0;">
+  <script>
+    atOptions = { 'key' : '22e5a5179e03064566c7948f99c56b8f', 'format' : 'iframe', 'height' : 90, 'width' : 728, 'params' : {} };
+  </script>
+  <script data-cfasync="false" src="https://bicea.org/22/22e5a5179e03064566c7948f99c56b8f"></script>
+</div>`,
+    apply: `
+<div style="text-align:center;width:100%;padding:10px 0;background:#fff;margin:15px 0;border-top:1px solid #eee;border-bottom:1px solid #eee;">
+  <script>
+    atOptions = { 'key' : '76f63348c50adc29adb365e7ebe6d224', 'format' : 'iframe', 'height' : 60, 'width' : 468, 'params' : {} };
+  </script>
+  <script data-cfasync="false" src="https://bicea.org/22/76f63348c50adc29adb365e7ebe6d224"></script>
+</div>`
+  };
+}
+
+// Middleware: top + middle ads on every HTML response
+app.use((req, res, next) => {
+  const originalSend = res.send.bind(res);
+  res.send = (body) => {
+    if (typeof body === "string" && body.includes("</body>")) {
+      const ads = getAds();
+      body = body.replace(/<body[^>]*>/, `$&${ads.top}`);
+      body = body.replace(/<footer/, `${ads.middle}<footer`);
+    }
+    return originalSend(body);
+  };
+  next();
+});
+
 // ─── HOME PAGE ───────────────────────────────────────────────────────────────
 app.get("/", (req, res) => {
   const featuredJobs = [];
@@ -253,6 +300,8 @@ app.get("/jobs/:id", (req, res) => {
     .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
     .replace(/\n/g, "<br/>");
 
+  const ads = getAds();
+
   res.send(`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -331,6 +380,8 @@ app.get("/jobs/:id", (req, res) => {
       <div class="info-item"><label>Job Type</label><span>${job.jobType.replace("_", " ")}</span></div>
     </div>
   </div>
+
+  ${ads.apply}
 
   <div class="apply-box">
     <h3>🚀 Ready to Apply?</h3>
